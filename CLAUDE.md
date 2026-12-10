@@ -23,6 +23,7 @@ Sprache in UI, Kommentaren und Commits: Deutsch. Ausführliche Beschreibung: `RE
 
 ## Hinweise
 - Apps-Script-URL ist öffentlich (Web-App); keine weiteren Schlüssel im Repo.
+- `.nojekyll`: GitHub Pages liefert die Dateien ohne Jekyll aus (kein Umweg über die GitHub-API beim Bauen, `CLAUDE.md`/`README.md` werden nicht als Seiten veröffentlicht).
 
 ## Design
 - Apple-Designsprache wie das mvs2-Dashboard: Systemschrift, Karten auf Grau, Linien-Symbole statt Emojis, Theme in `localStorage['overall-theme']`.
