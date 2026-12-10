@@ -71,7 +71,6 @@
     .sub { font-size: 12px; font-weight: 500; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .header-actions { display: flex; align-items: center; gap: 8px; flex: none; }
     .icon-btn { background: var(--card); border: 0; border-radius: 50%; width: 36px; height: 36px; display: inline-grid; place-items: center; color: var(--ink); box-shadow: var(--shadow); }
-    .icon-btn:hover { background: var(--hover); }
     .icon-btn .ic { width: 18px; height: 18px; }
     .count { font-size: 13px; font-weight: 500; color: var(--mute); white-space: nowrap; font-variant-numeric: tabular-nums; padding-inline: 4px; }
 
@@ -116,11 +115,9 @@
     .hint { font-size: 13px; font-weight: 500; color: var(--gold); margin: 8px 0 0; }
     .btn { width: 100%; background: var(--p1-fill); color: var(--on-fill); border: 0; border-radius: 12px; padding: 12px 16px; min-height: 44px; font-weight: 600; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
     .btn { transition: filter .15s ease-out, transform .15s ease-out; }
-    .btn:hover:not(:disabled) { filter: brightness(1.06); }
     .btn:active:not(:disabled) { transform: scale(.98); }
     .btn .ic { width: 18px; height: 18px; }
     .btn-ghost { width: 100%; background: var(--card); color: var(--ink); border: 0; border-radius: 12px; padding: 12px 16px; min-height: 44px; font-weight: 600; font-size: 14px; box-shadow: var(--shadow); display: flex; align-items: center; justify-content: center; gap: 8px; }
-    .btn-ghost:hover { background: var(--hover); }
     .btn-ghost .ic { color: var(--p1); }
     .btn-ghost .ic { width: 18px; height: 18px; }
     .privacy { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: var(--mute); }
@@ -129,7 +126,6 @@
     /* Rangliste */
     .rank-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
     .text-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 4px 12px; margin-right: -12px; border: 0; border-radius: 8px; background: none; color: var(--p1); font-size: 14px; font-weight: 500; transition: background-color .15s ease-out; }
-    .text-btn:hover { background: var(--well); }
     .text-btn .ic { width: 16px; height: 16px; }
     .rank { width: 100%; border-collapse: collapse; }
     .rank td { padding: 12px 0; border-top: .5px solid var(--sep); vertical-align: top; }
@@ -148,7 +144,6 @@
     .road .ic { position: absolute; bottom: 3px; width: 18px; height: 18px; color: var(--p1); transform: translateX(-100%); transition: left .3s ease-out; }
     .vote-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; font-size: 13px; font-weight: 600; border-radius: 16px; padding: 4px 12px; border: 0; background: var(--well); color: var(--ink); font-variant-numeric: tabular-nums; transition: background-color .15s ease-out; }
     .vote-btn .ic { width: 16px; height: 16px; }
-    .vote-btn:not(.on):hover:not(:disabled) { background: var(--hover); }
     .vote-btn:active:not(:disabled) { transform: scale(.96); }
     .vote-btn.on { background: var(--p1-fill); color: var(--on-fill); }
     .vote-btn.on .ic { fill: currentColor; fill-opacity: .25; }
@@ -173,6 +168,14 @@
     @keyframes driveCar { 0% { transform: translateX(0px); } 100% { transform: translateX(var(--car-distance, 240px)); } }
     .animate-car-move { animation: driveCar var(--anim-duration, 4.5s) linear forwards; }
 
+    /* Anzeigearten (docs/ANZEIGEARTEN.md): Hover-Effekte nur mit Maus/Trackpad */
+    @media (hover: hover) and (pointer: fine) {
+      .icon-btn:hover { background: var(--hover); }
+      .btn:hover:not(:disabled) { filter: brightness(1.06); }
+      .btn-ghost:hover { background: var(--hover); }
+      .text-btn:hover { background: var(--well); }
+      .vote-btn:not(.on):hover:not(:disabled) { background: var(--hover); }
+    }
     @media (min-width: 560px) {
         .box { --pad: 24px; }
         .hero-img img { aspect-ratio: 16 / 10; object-position: 50% 35%; }
@@ -180,6 +183,18 @@
     }
     @media (max-width: 420px) {
         h1 { font-size: 20px; }
+    }
+    /* Anzeigearten (mvs2-bot.github.io/docs/ANZEIGEARTEN.md) */
+    @media (min-width: 768px) {
+        body > .wrap { max-width: 1080px; }
+        main.wrap { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+        main.wrap > section.box { position: sticky; top: calc(76px + env(safe-area-inset-top, 0px)); max-height: calc(100dvh - 92px); overflow-y: auto; }
+    }
+    @media (min-width: 1024px) { main.wrap { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; } .hero-img img { max-height: 36dvh; width: 100%; object-fit: cover; } }
+    @media (min-width: 1600px) { body { font-size: 15px; } body > .wrap { max-width: 1280px; } }
+    @media (pointer: coarse) {
+        .icon-btn { width: 44px; height: 44px; }
+        .btn, .btn-ghost, .text-btn, .vote-btn { min-height: 44px; }
     }
     @media (prefers-reduced-motion: reduce) {
         .overlay, .modal, .road i, .road .ic { transition: none; }
@@ -224,7 +239,7 @@
         <div class="box">
             <!-- Titel-Bereich mit Camper-Foto -->
             <div class="hero">
-                <div class="hero-img"><img src="hero.jpg" srcset="hero-800.jpg 800w, hero.jpg 1280w" sizes="(min-width: 672px) 640px, 100vw"
+                <div class="hero-img"><img src="hero.jpg" srcset="hero-800.jpg 800w, hero.jpg 1280w" sizes="(min-width: 1024px) 640px, (min-width: 768px) 50vw, 100vw"
                     alt="Der Camper mit aufgeklapptem Dachzelt und Campingbox auf einer Wiese" width="1280" height="960"></div>
                 <div class="hero-text">
                     <h2>Wie soll mein Camper heißen?</h2>
