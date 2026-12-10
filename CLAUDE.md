@@ -1,6 +1,6 @@
 # CLAUDE.md – Spitznamensuche-Camper
 
-Kleine Web-App (GitHub Pages, `/spitznamensuche-camper/`): Freunde schlagen Namen für den Camper vor und stimmen per Daumen ab. Daten über Google Apps Script in einem Google Sheet.
+Kleine Web-App (GitHub Pages, `/Spitznamensuche-Camper/`): Freunde schlagen Namen für den Camper vor und stimmen per Daumen ab. Daten über Google Apps Script in einem Google Sheet.
 Kein Build, kein npm, keine Bibliotheken: reines HTML/CSS/JS.
 Sprache in UI, Kommentaren und Commits: Deutsch. Ausführliche Beschreibung: `README.md`.
 
