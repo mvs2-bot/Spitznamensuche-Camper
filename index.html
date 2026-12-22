@@ -127,6 +127,11 @@
     .rank-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
     .text-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 4px 12px; margin-right: -12px; border: 0; border-radius: 8px; background: none; color: var(--p1); font-size: 14px; font-weight: 500; transition: background-color .15s ease-out; }
     .text-btn .ic { width: 16px; height: 16px; }
+    .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 2px; margin: 8px 0 4px; border-radius: 10px; background: var(--well); }
+    .seg.hidden { display: none; }
+    .seg button { min-height: 32px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+    .seg button[aria-pressed="true"] { background: var(--card); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+    :root[data-theme="dark"] .seg button[aria-pressed="true"] { background: var(--hover); }
     .rank { width: 100%; border-collapse: collapse; }
     .rank td { padding: 12px 0; border-top: .5px solid var(--sep); vertical-align: top; }
     .rank tr:first-child td { border-top: 0; }
@@ -194,7 +199,7 @@
     @media (min-width: 1600px) { body { font-size: 15px; } body > .wrap { max-width: 1280px; } }
     @media (pointer: coarse) {
         .icon-btn { width: 44px; height: 44px; }
-        .btn, .btn-ghost, .text-btn, .vote-btn { min-height: 44px; }
+        .btn, .btn-ghost, .text-btn, .vote-btn, .seg button { min-height: 44px; }
     }
     @media (prefers-reduced-motion: reduce) {
         .overlay, .modal, .road i, .road .ic { transition: none; }
@@ -251,7 +256,7 @@
 
             <!-- Gewinner (nur nach Ende der Abstimmung) -->
             <div id="winnerBox" class="winner hidden">
-                <small><svg class="ic"><use href="#i-trophy"/></svg>Die Abstimmung ist beendet – der Camper heißt</small>
+                <small><svg class="ic"><use href="#i-trophy"/></svg><span id="winnerLead">Die Abstimmung ist beendet – der Camper heißt</span></small>
                 <b id="winnerName"></b>
             </div>
 
@@ -283,7 +288,7 @@
                 </div>
 
                 <!-- Fehlermeldung beim Absenden -->
-                <p id="submitError" class="msg err hidden"></p>
+                <p id="submitError" class="msg err hidden" role="alert"></p>
 
                 <button type="submit" id="submitBtn" class="btn"><svg class="ic"><use href="#i-send"/></svg>Vorschlag abschicken</button>
 
@@ -297,6 +302,11 @@
                 <h2><svg class="ic"><use href="#i-trophy"/></svg>Aktuelle Vorschläge</h2>
                 <button id="shareBtn" type="button" class="text-btn"><svg class="ic"><use href="#i-share"/></svg><span id="shareLabel">Teilen</span></button>
             </div>
+            <div class="seg hidden" id="sortSeg" role="group" aria-label="Sortierung">
+                <button type="button" data-sort="top" aria-pressed="true">Beliebteste</button>
+                <button type="button" data-sort="new" aria-pressed="false">Neueste</button>
+            </div>
+            <p id="voteError" class="msg err hidden" role="status"></p>
             <table class="rank">
                 <tbody id="rankingBody">
                     <tr><td class="empty">Lade Vorschläge …</td></tr>
@@ -320,10 +330,10 @@
 </div>
 
 <!-- SUCCESS-MODAL -->
-<div id="successModal" class="overlay hidden opacity-0">
+<div id="successModal" class="overlay hidden opacity-0" role="dialog" aria-modal="true" aria-labelledby="successTitle">
     <div class="box modal scale-95" id="successModalContent">
         <div class="modal-icon"><svg class="ic"><use href="#i-party"/></svg></div>
-        <h2>Danke für deinen Vorschlag</h2>
+        <h2 id="successTitle">Danke für deinen Vorschlag</h2>
         <p class="note">Der Name ist direkt in der Tabelle gelandet.</p>
         <button id="againBtn" type="button" class="btn">Noch einen vorschlagen</button>
         <button id="shareBtn2" type="button" class="btn-ghost"><svg class="ic"><use href="#i-share"/></svg>Link teilen</button>
@@ -380,6 +390,19 @@
             return [...proposals].sort((a, b) => b.votes - a.votes || a.row - b.row);
         }
 
+        let sortBy = 'top';
+        $('sortSeg').addEventListener('click', e => {
+            const b = e.target.closest('button'); if (!b) return;
+            sortBy = b.dataset.sort;
+            $('sortSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+            renderRanking();
+        });
+
+        // Letzte Liste sofort zeigen, während die Google-Tabelle noch lädt
+        const listKey = 'camperList';
+        const clean = items => items.filter(p => p && p.name).map(p => ({ ...p, row: Number(p.row) || 0, votes: Number(p.votes) || 0, ts: Number(p.ts) || 0 })); // Zahlen erzwingen: landen ohne escapeHtml im Markup
+        try { const old = JSON.parse(localStorage.getItem(listKey)); if (Array.isArray(old)) { proposals = clean(old); loaded = proposals.length > 0; } } catch (e) {}
+
         function renderCounter() {
             $('counterValue').innerText = loaded ? proposals.length : '–';
         }
@@ -395,17 +418,21 @@
             const voted = getVoted();
             const lockVotes = isEnded() || !isOnline();
             const maxVotes = Math.max(0, ...proposals.map(p => p.votes));
-            body.innerHTML = sortedProposals().map((p, i) => {
+            const ranked = sortedProposals();
+            const place = p => 1 + ranked.filter(x => x.votes > p.votes).length; // gleich viele Daumen = gleicher Platz
+            $('sortSeg').classList.toggle('hidden', proposals.length < 4);
+            const list = sortBy === 'new' ? [...proposals].sort((a, b) => b.row - a.row) : ranked;
+            body.innerHTML = list.map(p => {
                 const key = p.row + ':' + p.name;
                 const isVoted = !!voted[key];
                 const isNew = p.ts && (Date.now() - p.ts) < 24 * 60 * 60 * 1000;
                 const meta = p.reason ? escapeHtml(p.reason) : '';
-                const lead = i === 0 && p.votes > 0;
+                const lead = p === ranked[0] && p.votes > 0;
                 const pct = maxVotes ? Math.round(p.votes / maxVotes * 100) : 0;
                 const road = maxVotes ? `<div class="road" aria-hidden="true"><i style="width:${pct}%"></i>${lead ? `<svg class="ic" style="left:${pct}%"><use href="#i-van"/></svg>` : ''}</div>` : '';
                 return `
                 <tr${lead ? ' class="lead"' : ''}>
-                    <td class="pos">${i + 1}</td>
+                    <td class="pos">${place(p)}</td>
                     <td>
                         <div class="name">${escapeHtml(p.name)}${isNew ? '<span class="new">neu</span>' : ''}</div>
                         ${meta ? `<div class="why">${meta}</div>` : ''}
@@ -427,8 +454,8 @@
                 const r = await fetch(sheetApiUrl + '?action=list', { cache: 'no-store' });
                 const data = await r.json();
                 if (!Array.isArray(data.items)) throw new Error('Keine Liste erhalten');
-                // Zahlen erzwingen: row und votes landen ohne escapeHtml im Markup
-                proposals = data.items.filter(p => p && p.name).map(p => ({ ...p, row: Number(p.row) || 0, votes: Number(p.votes) || 0, ts: Number(p.ts) || 0 }));
+                proposals = clean(data.items);
+                try { localStorage.setItem(listKey, JSON.stringify(proposals)); } catch (e) {}
                 loaded = true;
                 renderRanking();
                 return true;
@@ -442,24 +469,35 @@
             }
         }
 
-        let voteBusy = false;
+        const voteBusy = new Set(); // je Zeile, damit mehrere Namen nacheinander gehen
         async function toggleVote(row, name) {
-            if (voteBusy || isEnded() || !isOnline()) return;
+            if (voteBusy.has(row) || isEnded() || !isOnline()) return;
             const p = proposals.find(x => x.row === row);
             if (!p) return;
-            voteBusy = true;
+            voteBusy.add(row);
             const key = row + ':' + name;
+            const before = p.votes;
             const voted = getVoted();
             const delta = voted[key] ? -1 : 1;
-            if (delta === 1) voted[key] = true; else delete voted[key];
-            saveVoted(voted);
+            const mark = on => { const v = getVoted(); if (on) v[key] = true; else delete v[key]; saveVoted(v); };
+            mark(delta === 1);
             p.votes = Math.max(0, p.votes + delta);
+            $('voteError').classList.add('hidden');
             renderRanking(); // sofortige Rückmeldung
+            let sent = true;
             try {
                 await fetch(sheetApiUrl, { method: 'POST', body: JSON.stringify({ action: 'vote', row: row, name: name, delta: delta }) });
-            } catch (err) { console.error(err); }
-            voteBusy = false;
-            loadProposals(); // echten Stand holen
+            } catch (err) { sent = false; }
+            voteBusy.delete(row);
+            const fresh = voteBusy.size ? false : await loadProposals(); // echten Stand holen, sobald keine Stimme mehr unterwegs ist
+            if (sent) return;
+            const now = proposals.find(x => x.row === row);
+            if (fresh && now && (now.votes - before) * delta > 0) return; // kam trotz Fehler an
+            mark(delta === -1);
+            if (!fresh && now) now.votes = before;
+            $('voteError').textContent = 'Dein Daumen ist nicht angekommen. Bitte versuch es noch einmal.';
+            $('voteError').classList.remove('hidden');
+            renderRanking();
         }
 
         $('rankingBody').addEventListener('click', e => {
@@ -471,8 +509,9 @@
         function renderWinner() {
             const box = $('winnerBox');
             if (!isEnded() || !proposals.length) { box.classList.add('hidden'); return; }
-            const top = sortedProposals()[0];
-            $('winnerName').textContent = top.name;
+            const ranked = sortedProposals(), first = ranked.filter(p => p.votes === ranked[0].votes);
+            $('winnerLead').textContent = first.length > 1 ? 'Die Abstimmung ist beendet – Gleichstand zwischen' : 'Die Abstimmung ist beendet – der Camper heißt';
+            $('winnerName').textContent = first.map(p => p.name).join(' · ');
             box.classList.remove('hidden');
         }
 
@@ -517,7 +556,8 @@
         async function shareLink() {
             const url = location.origin + location.pathname;
             if (navigator.share) {
-                const text = isEnded() && proposals.length ? `Mein Camper heißt jetzt „${sortedProposals()[0].name}“.` : SHARE_TEXT;
+                const best = sortedProposals(), tie = best.length > 1 && best[0].votes === best[1].votes;
+                const text = isEnded() && proposals.length && !tie ? `Mein Camper heißt jetzt „${sortedProposals()[0].name}“.` : SHARE_TEXT;
                 try { await navigator.share({ title: 'Namenssuche für den Camper-Bus', text, url }); } catch (e) {}
                 return;
             }
@@ -592,6 +632,7 @@
             setTimeout(() => {
                 successModal.classList.remove('opacity-0');
                 successModalContent.classList.remove('scale-95');
+                $('againBtn').focus();
             }, 10);
         }
 
@@ -603,6 +644,8 @@
             updateCount('nickname', 40); updateCount('author', 20); updateCount('reason', 200);
         }
         $('againBtn').addEventListener('click', closeModal);
+        successModal.addEventListener('click', e => { if (e.target === successModal) closeModal(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && !successModal.classList.contains('hidden')) closeModal(); });
 
         // Hinweis bei bereits vorhandenem Namen schon beim Tippen
         $('nickname').addEventListener('input', () => {
@@ -634,7 +677,7 @@
                 "Zeitpunkt": new Date().toLocaleString("de-DE", { timeZone: "Europe/Berlin" })
             };
 
-            const duration = (Math.random() * 1 + 4).toFixed(2); // 4–5 s
+            const duration = '2.20'; // kurz genug, um nicht zu bremsen, lang genug für die Fahrt
             openLoading(duration);
             const minWait = new Promise(r => setTimeout(r, parseFloat(duration) * 1000));
 

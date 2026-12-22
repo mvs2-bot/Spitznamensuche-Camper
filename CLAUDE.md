@@ -22,6 +22,8 @@ Sprache in UI, Kommentaren und Commits: Deutsch. Ausführliche Beschreibung: `RE
 | `manifest.json`, `icon*`, `apple-touch-icon.png` | PWA |
 
 ## Hinweise
+- Letzte Liste liegt in `localStorage['camperList']` und erscheint sofort beim Start, danach frisch vom Server. Sortierung `#sortSeg` (Beliebteste/Neueste) ab 4 Namen; Gleichstand = gleicher Rang.
+- Daumen zählt sofort, schlägt das Speichern fehl, wird er zurückgenommen (`#voteError`).
 - Apps-Script-URL ist öffentlich (Web-App); keine weiteren Schlüssel im Repo.
 - `.nojekyll`: GitHub Pages liefert die Dateien ohne Jekyll aus (kein Umweg über die GitHub-API beim Bauen, `CLAUDE.md`/`README.md` werden nicht als Seiten veröffentlicht).
 

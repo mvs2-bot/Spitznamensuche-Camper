@@ -17,3 +17,9 @@ Kleine Web-App (GitHub Pages), auf der Freunde Namen für den Camper (Ford Tourn
 - `sheetApiUrl` – URL der Apps-Script-Web-App
 - `VOTING_END` – Ende der Abstimmung, z. B. `'2026-11-30T20:00:00+01:00'`. Leer = kein Enddatum. Danach sind Formular und Daumen gesperrt und der Gewinner steht oben.
 - `SHARE_TEXT` – Text für den „Link teilen“-Button
+
+## Bedienung
+
+- Die letzte Liste erscheint sofort (gespeichert auf dem Gerät) und wird im Hintergrund aktualisiert.
+- Ab vier Namen lässt sich zwischen „Beliebteste“ und „Neueste“ umschalten; bei Gleichstand gilt derselbe Rang.
+- Kommt ein Daumen nicht an, wird er zurückgenommen und ein Hinweis erscheint.
