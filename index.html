@@ -89,6 +89,16 @@
     .hero { margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 20px; }
     .hero-img img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 60%;
         border-radius: var(--radius) var(--radius) 0 0; background: var(--well); }
+    .hero-img { position: relative; }
+    #heroSign { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity .2s ease-out; }
+    #heroSign.on { opacity: 1; }
+    .sign-dlg { width: calc(100% - 24px); max-width: 640px; max-height: calc(100dvh - 24px); margin: auto; padding: 12px; border: 0; border-radius: 20px; background: var(--card); color: var(--ink); box-shadow: 0 8px 32px rgba(0,0,0,.24); overflow: auto; }
+    .sign-dlg::backdrop { background: rgba(0, 0, 0, .5); }
+    .sign-dlg canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 12px; }
+    .sign-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .name-btn { border: 0; padding: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; position: relative; overflow-wrap: anywhere; }
+    .name-btn::after { content: ""; position: absolute; inset: -12px -6px; }
+    .rank-tip { font-size: 13px; color: var(--mute); margin-bottom: 8px; }
     .hero-text { padding: 16px var(--pad) 0; }
     .hero h2 { display: block; font-size: 22px; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; }
     .hero p { margin-top: 4px; color: var(--mute); font-size: 15px; }
@@ -218,6 +228,7 @@
     <symbol id="i-send" viewBox="0 0 24 24"><path d="M21.5 2.5 10.5 13.5"/><path d="M21.5 2.5 14.5 21.5l-4-8-8-4z"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
     <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M8 11H6.5a2 2 0 0 0-2 2v6.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V13a2 2 0 0 0-2-2H16"/></symbol>
+    <symbol id="i-picture" viewBox="0 0 24 24"><rect x="3" y="4.500" width="18" height="15" rx="2.500"/><circle cx="8.500" cy="10" r="1.700"/><path d="m4 17.500 5-4.500 3.500 3 3.500-4 5 5"/></symbol>
     <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7.5 4h9v5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6H4.5v1.5A3 3 0 0 0 7.6 10.5M16.5 6h3v1.5a3 3 0 0 1-3.1 3"/><path d="M12 13.5V17M8.5 20.5h7M9.5 20.5c0-2 1-3.5 2.5-3.5s2.5 1.5 2.5 3.5"/></symbol>
     <symbol id="i-thumb" viewBox="0 0 24 24"><path d="M7.5 10.5v10h-3a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z"/><path d="M7.5 10.5 11 3.5a2.3 2.3 0 0 1 2.3 2.6l-.6 3.4h5.6a2 2 0 0 1 2 2.4l-1.3 6.6a2.5 2.5 0 0 1-2.5 2H7.5"/></symbol>
     <symbol id="i-party" viewBox="0 0 24 24"><path d="M4 20 8.5 8.5l7 7z"/><path d="M6.3 14.2 9.8 17.7"/><path d="M13 4.5c.6 1 .6 2.3 0 3.3M18.5 11c-1-.6-2.3-.6-3.3 0"/><path d="M15 3h.01M21 9h.01M19 4.5l-2 2M20 15h.01"/></symbol>
@@ -245,7 +256,7 @@
             <!-- Titel-Bereich mit Camper-Foto -->
             <div class="hero">
                 <div class="hero-img"><img src="hero.jpg" srcset="hero-800.jpg 800w, hero.jpg 1280w" sizes="(min-width: 1024px) 640px, (min-width: 768px) 50vw, 100vw"
-                    alt="Der Camper mit aufgeklapptem Dachzelt und Campingbox auf einer Wiese" width="1280" height="960"></div>
+                    alt="Der Camper mit aufgeklapptem Dachzelt und Campingbox auf einer Wiese" width="1280" height="960"><canvas id="heroSign" width="1280" height="960" aria-hidden="true"></canvas></div>
                 <div class="hero-text">
                     <h2>Wie soll mein Camper heißen?</h2>
                     <p>Campingbox ist eingebaut, Dachzelt ist drauf. Fehlt nur noch ein Name.</p>
@@ -307,6 +318,7 @@
                 <button type="button" data-sort="new" aria-pressed="false">Neueste</button>
             </div>
             <p id="voteError" class="msg err hidden" role="status"></p>
+            <p id="rankTip" class="rank-tip hidden">Tippe auf einen Namen, um ihn am Camper zu sehen und als Bild zu teilen.</p>
             <table class="rank">
                 <tbody id="rankingBody">
                     <tr><td class="empty">Lade Vorschläge …</td></tr>
@@ -336,9 +348,19 @@
         <h2 id="successTitle">Danke für deinen Vorschlag</h2>
         <p class="note">Der Name ist direkt in der Tabelle gelandet.</p>
         <button id="againBtn" type="button" class="btn">Noch einen vorschlagen</button>
+        <button id="againPic" type="button" class="btn-ghost"><svg class="ic"><use href="#i-picture"/></svg>Bild mit dem Namen</button>
         <button id="shareBtn2" type="button" class="btn-ghost"><svg class="ic"><use href="#i-share"/></svg>Link teilen</button>
     </div>
 </div>
+
+<!-- NAME AM CAMPER -->
+<dialog id="signDlg" class="sign-dlg" aria-label="Name am Camper">
+    <canvas id="signCanvas" width="1280" height="960" role="img"></canvas>
+    <div class="sign-acts">
+        <button id="signShare" type="button" class="btn"><svg class="ic"><use href="#i-share"/></svg><span>Bild teilen</span></button>
+        <button id="signClose" type="button" class="btn-ghost">Schließen</button>
+    </div>
+</dialog>
 
     <script>
         /* ================= Einstellungen ================= */
@@ -421,6 +443,7 @@
             const ranked = sortedProposals();
             const place = p => 1 + ranked.filter(x => x.votes > p.votes).length; // gleich viele Daumen = gleicher Platz
             $('sortSeg').classList.toggle('hidden', proposals.length < 4);
+            $('rankTip').classList.remove('hidden');
             const list = sortBy === 'new' ? [...proposals].sort((a, b) => b.row - a.row) : ranked;
             body.innerHTML = list.map(p => {
                 const key = p.row + ':' + p.name;
@@ -434,7 +457,7 @@
                 <tr${lead ? ' class="lead"' : ''}>
                     <td class="pos">${place(p)}</td>
                     <td>
-                        <div class="name">${escapeHtml(p.name)}${isNew ? '<span class="new">neu</span>' : ''}</div>
+                        <div class="name"><button type="button" class="name-btn" data-pic="${escapeHtml(p.name)}" aria-label="${escapeHtml(p.name)}, am Camper ansehen">${escapeHtml(p.name)}</button>${isNew ? '<span class="new">neu</span>' : ''}</div>
                         ${meta ? `<div class="why">${meta}</div>` : ''}
                         ${road}
                     </td>
@@ -501,6 +524,8 @@
         }
 
         $('rankingBody').addEventListener('click', e => {
+            const pic = e.target.closest('.name-btn');
+            if (pic) { openSign(pic.dataset.pic); return; }
             const btn = e.target.closest('.vote-btn');
             if (btn && !btn.disabled) toggleVote(Number(btn.dataset.row), btn.dataset.name);
         });
@@ -513,6 +538,7 @@
             $('winnerLead').textContent = first.length > 1 ? 'Die Abstimmung ist beendet – Gleichstand zwischen' : 'Die Abstimmung ist beendet – der Camper heißt';
             $('winnerName').textContent = first.map(p => p.name).join(' · ');
             box.classList.remove('hidden');
+            showSign(first.length === 1 ? first[0].name : '');
         }
 
         const longDate = d => d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -572,6 +598,92 @@
         }
         $('shareBtn').addEventListener('click', shareLink);
         $('shareBtn2').addEventListener('click', shareLink);
+
+        /* ===== Name am Camper: Holzschild auf dem Titelbild (Vorschau beim Tippen) und als Bild zum Teilen ===== */
+        function wrapName(g, text, size, max) {
+            g.font = `800 ${size}px ui-rounded, "SF Pro Rounded", "Avenir Next", "Segoe UI", system-ui, sans-serif`;
+            const lines = [''];
+            for (const w of text.split(' ')) {
+                const cur = lines[lines.length - 1], next = cur ? cur + ' ' + w : w;
+                if (cur && g.measureText(next).width > max) lines.push(w); else lines[lines.length - 1] = next;
+            }
+            return { lines, width: Math.max(...lines.map(l => g.measureText(l).width)) };
+        }
+        // Zeichnet in 1280 × 960; die Farben gehören zum Bild und sind deshalb in Hell und Dunkel gleich
+        function drawSign(g, name) {
+            const max = 860;
+            let size = 104, t = wrapName(g, name, size, max);
+            while (size > 24 && (t.lines.length > 2 || t.width > max)) { size -= 4; t = wrapName(g, name, size, max); }
+            const lh = size * 1.12, w = Math.max(360, t.width + 130), h = t.lines.length * lh + 62, x = (1280 - w) / 2, y = 868 - h;
+            g.save();
+            g.shadowColor = 'rgba(20, 12, 4, .45)'; g.shadowBlur = 22; g.shadowOffsetY = 8;
+            g.fillStyle = '#6b4626';
+            for (const px of [x + w * .16, x + w * .84]) g.fillRect(px - 15, y + 20, 30, 940 - y - 20);
+            const wood = g.createLinearGradient(0, y, 0, y + h);
+            wood.addColorStop(0, '#c08a52'); wood.addColorStop(1, '#a06d3b');
+            g.fillStyle = wood; g.beginPath(); g.rect(x, y, w, h); g.fill();
+            g.restore();
+            g.save();
+            g.strokeStyle = '#5a3a1e'; g.lineWidth = 6; g.lineJoin = 'round'; g.strokeRect(x, y, w, h);
+            g.beginPath(); g.rect(x, y, w, h); g.clip();
+            g.lineWidth = 2; g.globalAlpha = .28;
+            for (let i = 1; i * 24 < h; i++) { const ly = y + i * 24; g.beginPath(); g.moveTo(x, ly); g.bezierCurveTo(x + w * .3, ly - 9, x + w * .6, ly + 10, x + w, ly - 3); g.stroke(); }
+            g.globalAlpha = 1; g.fillStyle = '#4a2f18';
+            for (const [cx, cy] of [[x + 22, y + 22], [x + w - 22, y + 22], [x + 22, y + h - 22], [x + w - 22, y + h - 22]]) { g.beginPath(); g.arc(cx, cy, 6, 0, 7); g.fill(); }
+            g.restore();
+            g.font = `800 ${size}px ui-rounded, "SF Pro Rounded", "Avenir Next", "Segoe UI", system-ui, sans-serif`;
+            g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+            t.lines.forEach((l, i) => {
+                const ly = y + 31 + lh * (i + .5);
+                g.strokeStyle = '#4a2f18'; g.lineWidth = size * .13; g.strokeText(l, 640, ly);
+                g.fillStyle = '#fff6e4'; g.fillText(l, 640, ly);
+            });
+        }
+        function showSign(name) {
+            const c = $('heroSign'), g = c.getContext('2d');
+            c.classList.toggle('on', !!name);
+            if (!name) return;
+            g.clearRect(0, 0, 1280, 960);
+            drawSign(g, name);
+        }
+        const tidy = s => String(s).trim().replace(/\s+/g, ' ');
+        $('nickname').addEventListener('input', () => showSign(tidy($('nickname').value)));
+        form.addEventListener('reset', () => showSign(''));
+
+        const signDlg = $('signDlg');
+        let signName = '', signBlob = null;
+        const heroImg = new Image();
+        function openSign(name) {
+            signName = name; signBlob = null;
+            const c = $('signCanvas'), g = c.getContext('2d');
+            c.setAttribute('aria-label', `Der Camper mit dem Schild „${name}“`);
+            const paint = () => {
+                if (signName !== name) return;
+                g.fillStyle = '#8fb7dc'; g.fillRect(0, 0, 1280, 960);
+                if (heroImg.naturalWidth) g.drawImage(heroImg, 0, 0, 1280, 960);
+                drawSign(g, name);
+                c.toBlob(b => { if (signName === name) signBlob = b; }, 'image/jpeg', .9); // vorab, damit Teilen direkt auf den Tipp folgt
+            };
+            if (heroImg.complete && heroImg.naturalWidth) paint();
+            else { heroImg.onload = heroImg.onerror = paint; heroImg.src = 'hero.jpg'; }
+            signDlg.showModal();
+        }
+        async function shareSign() {
+            if (!signBlob) return;
+            const file = new File([signBlob], 'camper-' + (normName(signName) || 'name') + '.jpg', { type: 'image/jpeg' });
+            const url = location.origin + location.pathname;
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                try { await navigator.share({ files: [file], text: `Soll mein Camper „${signName}“ heißen? Stimm mit ab: ${url}` }); return; }
+                catch (e) { if (e.name === 'AbortError') return; }
+            }
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(signBlob); a.download = file.name; a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        }
+        $('signShare').addEventListener('click', shareSign);
+        $('signClose').addEventListener('click', () => signDlg.close());
+        signDlg.addEventListener('click', e => { if (e.target === signDlg) signDlg.close(); });
+        $('againPic').addEventListener('click', () => openSign(tidy($('nickname').value)));
 
         /* ===== Hell/Dunkel (ohne eigene Wahl wie das Gerät) ===== */
         function applyTheme(dark, save) {

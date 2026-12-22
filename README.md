@@ -21,5 +21,6 @@ Kleine Web-App (GitHub Pages), auf der Freunde Namen für den Camper (Ford Tourn
 ## Bedienung
 
 - Die letzte Liste erscheint sofort (gespeichert auf dem Gerät) und wird im Hintergrund aktualisiert.
+- Beim Tippen steht der Name auf einem Holzschild im Titelbild. Ein Tipp auf einen Namen in der Liste zeigt ihn groß am Camper, „Bild teilen“ verschickt oder speichert das Bild (entsteht nur im Browser).
 - Ab vier Namen lässt sich zwischen „Beliebteste“ und „Neueste“ umschalten; bei Gleichstand gilt derselbe Rang.
 - Kommt ein Daumen nicht an, wird er zurückgenommen und ein Hinweis erscheint.
