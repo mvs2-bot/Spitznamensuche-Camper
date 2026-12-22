@@ -492,6 +492,20 @@
             }
         }
 
+        // Antwort des Apps Scripts: { ok: false, error } = angekommen, aber abgelehnt
+        const REJECTED = {
+            doppelt: 'Diesen Namen gibt es schon in der Liste. Gib dort einfach deinen Daumen ab.',
+            beendet: 'Die Abstimmung ist schon beendet.',
+            voll: 'Die Liste ist voll, es passen keine neuen Namen mehr hinein.',
+            ausgelastet: 'Gerade ist viel los. Bitte versuch es in ein paar Minuten noch einmal.',
+            ungueltig: 'Das wurde nicht angenommen. Bitte lade die Seite neu und versuch es noch einmal.'
+        };
+        async function post(data) {
+            const r = await fetch(sheetApiUrl, { method: 'POST', body: JSON.stringify(data) });
+            const a = await r.json().catch(() => null);
+            return a && a.ok === false ? REJECTED[a.error] || REJECTED.ungueltig : ''; // '' = angenommen
+        }
+
         const voteBusy = new Set(); // je Zeile, damit mehrere Namen nacheinander gehen
         async function toggleVote(row, name) {
             if (voteBusy.has(row) || isEnded() || !isOnline()) return;
@@ -507,18 +521,18 @@
             p.votes = Math.max(0, p.votes + delta);
             $('voteError').classList.add('hidden');
             renderRanking(); // sofortige Rückmeldung
-            let sent = true;
+            let sent = true, rejected = '';
             try {
-                await fetch(sheetApiUrl, { method: 'POST', body: JSON.stringify({ action: 'vote', row: row, name: name, delta: delta }) });
+                rejected = await post({ action: 'vote', row: row, name: name, delta: delta });
             } catch (err) { sent = false; }
             voteBusy.delete(row);
             const fresh = voteBusy.size ? false : await loadProposals(); // echten Stand holen, sobald keine Stimme mehr unterwegs ist
-            if (sent) return;
+            if (sent && !rejected) return;
             const now = proposals.find(x => x.row === row);
-            if (fresh && now && (now.votes - before) * delta > 0) return; // kam trotz Fehler an
+            if (!rejected && fresh && now && (now.votes - before) * delta > 0) return; // kam trotz Fehler an
             mark(delta === -1);
             if (!fresh && now) now.votes = before;
-            $('voteError').textContent = 'Dein Daumen ist nicht angekommen. Bitte versuch es noch einmal.';
+            $('voteError').textContent = rejected || 'Dein Daumen ist nicht angekommen. Bitte versuch es noch einmal.';
             $('voteError').classList.remove('hidden');
             renderRanking();
         }
@@ -794,8 +808,9 @@
             const minWait = new Promise(r => setTimeout(r, parseFloat(duration) * 1000));
 
             // Absenden. Klappt die Antwort nicht (z. B. CORS), prüfen wir anhand der Liste, ob der Name angekommen ist.
-            const send = fetch(sheetApiUrl, { method: 'POST', body: JSON.stringify(formData) })
-                .then(() => true)
+            let rejected = '';
+            const send = post(formData)
+                .then(text => { rejected = text; return !text; })
                 .catch(async () => {
                     if (!isOnline()) return false;
                     await new Promise(r => setTimeout(r, 1500));
@@ -812,7 +827,8 @@
                 openSuccess();
                 loadProposals();
             } else {
-                showHint($('submitError'), 'Dein Vorschlag konnte nicht gesendet werden. Prüf bitte deine Verbindung und versuch es nochmal, dein Text bleibt erhalten.');
+                if (rejected) loadProposals();
+                showHint($('submitError'), rejected || 'Dein Vorschlag konnte nicht gesendet werden. Prüf bitte deine Verbindung und versuch es nochmal, dein Text bleibt erhalten.');
             }
         });
 

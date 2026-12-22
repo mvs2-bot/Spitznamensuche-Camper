@@ -15,7 +15,7 @@ Kleine Web-App (GitHub Pages), auf der Freunde Namen für den Camper (Ford Tourn
 ## Einstellungen (oben im `<script>` der index.html)
 
 - `sheetApiUrl` – URL der Apps-Script-Web-App
-- `VOTING_END` – Ende der Abstimmung, z. B. `'2026-11-30T20:00:00+01:00'`. Leer = kein Enddatum. Danach sind Formular und Daumen gesperrt und der Gewinner steht oben.
+- `VOTING_END` – Ende der Abstimmung, z. B. `'2026-11-30T20:00:00+01:00'`. Leer = kein Enddatum. Danach sind Formular und Daumen gesperrt und der Gewinner steht oben.  Im Apps Script steht der gleiche Wert als `ENDE`, beide gemeinsam ändern.
 - `SHARE_TEXT` – Text für den „Link teilen“-Button
 
 ## Bedienung
