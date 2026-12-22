@@ -16,7 +16,7 @@ Sprache in UI, Kommentaren und Commits: Deutsch. Ausführliche Beschreibung: `RE
 | Datei | Inhalt |
 | --- | --- |
 | `index.html` | komplette App: CSS (`<style>`), SVG-Sprite, Markup (Formular-Box + Rangliste), Logik |
-| `sw.js` | Service Worker: eigene Dateien Netz zuerst, Apps Script nie gecacht |
+| `sw.js` | Service Worker: Seite und Apps-Script-Liste Netz zuerst (letzte Liste bleibt offline sichtbar), übrige eigene Dateien aus dem Cache |
 | `/shared/ios-nav.js` | zentral aus `mvs2-bot.github.io/shared/` geladen (keine Kopie mehr, im SW-Cache); nur dort ändern |
 | `hero.jpg`, `hero-800.jpg` | Titelbild |
 | `manifest.json`, `icon*`, `apple-touch-icon.png` | PWA |

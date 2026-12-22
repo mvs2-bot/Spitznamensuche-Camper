@@ -8,7 +8,7 @@
     <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="referrer" content="no-referrer">
     <meta name="theme-color" content="#f2f2f7">
-    <script>/* Theme gemeinsam mit allen mvs2-Apps (overall-theme); alter Schlüssel camper_theme_v1 wird einmalig übernommen */(function(){try{var L=localStorage,t=L.getItem('overall-theme'),o=L.getItem('camper_theme_v1');if(o!==null){if(!t&&(o==='dark'||o==='light'))L.setItem('overall-theme',t=o);L.removeItem('camper_theme_v1');}if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();</script>
+    <script>/* Theme gemeinsam mit allen mvs2-Apps (overall-theme); alter Schlüssel camper_theme_v1 wird einmalig übernommen */(function(){try{var L=localStorage,t=L.getItem('overall-theme'),o=L.getItem('camper_theme_v1');if(o!==null){if(!t&&(o==='dark'||o==='light'))L.setItem('overall-theme',t=o);L.removeItem('camper_theme_v1');}if(t!=='dark'&&t!=='light')t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();</script>
 
     <title>Namenssuche für den Camper-Bus</title>
 
@@ -427,7 +427,8 @@
                 const r = await fetch(sheetApiUrl + '?action=list', { cache: 'no-store' });
                 const data = await r.json();
                 if (!Array.isArray(data.items)) throw new Error('Keine Liste erhalten');
-                proposals = data.items;
+                // Zahlen erzwingen: row und votes landen ohne escapeHtml im Markup
+                proposals = data.items.filter(p => p && p.name).map(p => ({ ...p, row: Number(p.row) || 0, votes: Number(p.votes) || 0, ts: Number(p.ts) || 0 }));
                 loaded = true;
                 renderRanking();
                 return true;
@@ -532,7 +533,7 @@
         $('shareBtn').addEventListener('click', shareLink);
         $('shareBtn2').addEventListener('click', shareLink);
 
-        /* ===== Hell/Dunkel (Standard = hell) ===== */
+        /* ===== Hell/Dunkel (ohne eigene Wahl wie das Gerät) ===== */
         function applyTheme(dark, save) {
             document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
             $('themeToggle').innerHTML = `<svg class="ic"><use href="#i-${dark ? 'sun' : 'moon'}"/></svg>`;
@@ -542,6 +543,12 @@
         }
         applyTheme(document.documentElement.getAttribute('data-theme') === 'dark', false);
         $('themeToggle').onclick = () => applyTheme(document.documentElement.getAttribute('data-theme') !== 'dark', true);
+        // Wechsel in einem anderen Tab bzw. am Gerät (solange nichts gewählt ist) übernehmen
+        window.addEventListener('storage', e => { if (e.key === 'overall-theme' && e.newValue) applyTheme(e.newValue === 'dark', false); });
+        matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+            let own = null; try { own = localStorage.getItem('overall-theme'); } catch (err) {}
+            if (!own) applyTheme(e.matches, false);
+        });
 
         /* ===== Formular & Modals ===== */
         const loadingModal = $('loadingModal');
